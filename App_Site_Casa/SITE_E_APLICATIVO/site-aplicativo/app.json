@@ -1,23 +1,25 @@
 {
   "expo": {
-    "name": "controle-esp32",
-    "slug": "controle-esp32",
-    "version": "1.0.0",
-    "orientation": "portrait",
+    "name": "HomeSync - Casa Inteligente",
+    "slug": "homesync-casa-inteligente",
+    "version": "1.1.0",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#102A27",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
     "web": {
+      "bundler": "metro",
       "favicon": "./assets/favicon.png"
     }
   }
