@@ -19,6 +19,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESP32Servo.h>
+#include <DHT.h>
 
 // ---------- WI-FI ----------
 // Coloque aqui os dados da rede Wi-Fi que o celular tambem utiliza.
@@ -28,26 +29,71 @@ const char* WIFI_SENHA = "Bemvindo";
 // Porta HTTP usada pelo aplicativo.
 const uint16_t PORTA_SERVIDOR = 80;
 
-// ---------- 16 RELES ----------
+// ========== EDITE AQUI CADA RELE INDIVIDUALMENTE ==========
+// Formato: { GPIO, ATIVO_EM_LOW }
+// true: LOW liga / HIGH desliga; false: HIGH liga / LOW desliga.
+// Altere apenas o GPIO e a polaridade do canal desejado.
+// ATENCAO: GPIO 4 e 5 sao pinos de boot; verifique o hardware.
 const uint8_t QUANTIDADE_RELES = 16;
-
-// Os primeiros 13 pinos foram mantidos conforme o codigo original.
-// Os novos pinos adicionados sao GPIO 16, GPIO 17 e GPIO 5.
-// ATENCAO: GPIO 5 e pino de strapping. Veja o LEIA-ME antes de ligar.
-const uint8_t PINOS_RELES[QUANTIDADE_RELES] = {
-  4, 25, 13, 14, 18, 19, 21, 22,
-  23, 26, 27, 32, 33, 16, 17, 5
+struct ConfigRele { uint8_t pino; bool ativoEmLow; };
+const ConfigRele CONFIG_RELES[QUANTIDADE_RELES] = {
+  { 4, true },  // Rele 01
+  {16, true },  // Rele 02
+  {13, true },  // Rele 03
+  {14, true },  // Rele 04
+  {18, true },  // Rele 05
+  {19, true },  // Rele 06
+  {21, true },  // Rele 07
+  {22, true },  // Rele 08
+  {23, true },  // Rele 09
+  {26, true },  // Rele 10
+  {27, true },  // Rele 11
+  {32, true },  // Rele 12
+  {33, true }  // Rele 13
 };
 
-// O modulo original usa rele ativo em nivel LOW:
-// LOW = ligado | HIGH = desligado.
-const uint8_t NIVEL_RELE_LIGADO = LOW ;
-const uint8_t NIVEL_RELE_DESLIGADO = HIGH;
+inline uint8_t nivelRele(uint8_t indice, bool ligar) {
+  bool alto = CONFIG_RELES[indice].ativoEmLow ? !ligar : ligar;
+  return alto ? HIGH : LOW;
+}
+
+// ---------- SENSOR AMBIENTAL DHT11 ----------
+// GPIO 25 esta ocupado pelo rele 02 na tabela acima.
+// GPIO 34 e somente ENTRADA e pode receber o sinal do DHT11.
+// IMPORTANTE: GPIO 34 NAO tem pull-up interno. Use resistor externo
+// de 4,7k a 10k entre DATA e 3V3 (ou modulo DHT11 com pull-up a 3V3).
+const uint8_t PINO_DHT = 25;
+#define TIPO_DHT DHT11
+const unsigned long INTERVALO_DHT_MS = 1500;
+DHT sensorDht(PINO_DHT, TIPO_DHT);
+float temperaturaDht = NAN;
+float umidadeDht = NAN;
+float sensacaoDht = NAN;
+bool dhtValido = false;
+unsigned long ultimaLeituraDht = 0;
+
+void atualizarDht() {
+  if (millis() - ultimaLeituraDht < INTERVALO_DHT_MS) return;
+  ultimaLeituraDht = millis();
+  float umidade = sensorDht.readHumidity();
+  float temperatura = sensorDht.readTemperature();
+  if (isnan(umidade) || isnan(temperatura)) {
+    dhtValido = false;
+    Serial.println("DHT11: falha na leitura. Verifique GPIO34 e resistor pull-up.");
+    return;
+  }
+  umidadeDht = umidade;
+  temperaturaDht = temperatura;
+  sensacaoDht = sensorDht.computeHeatIndex(temperatura, umidade, false);
+  dhtValido = true;
+  Serial.printf("DHT11: %.1f C | %.1f %% | sensacao %.1f C\n",
+                temperaturaDht, umidadeDht, sensacaoDht);
+}
 
 // ---------- SERVO MOTOR ----------
 // GPIO 2 foi reservado para o sinal do servo.
 // GPIO 2 tambem participa da configuracao de inicializacao do ESP32.
-const uint8_t PINO_SERVO = 2;
+const uint8_t PINO_SERVO = 17;
 
 // Ajuste estes dois angulos conforme a mecanica da porta/trava.
 const uint8_t SERVO_ANGULO_FECHADO = 0;
@@ -79,12 +125,13 @@ bool servoEstaAberto = false;
 inline void inicializarReles() {
   for (uint8_t i = 0; i < QUANTIDADE_RELES; i++) {
     // Prepara o nivel DESLIGADO antes de habilitar a saida.
-    digitalWrite(PINOS_RELES[i], NIVEL_RELE_DESLIGADO);
-    pinMode(PINOS_RELES[i], OUTPUT);
+    digitalWrite(CONFIG_RELES[i].pino, nivelRele(i, false));
+    pinMode(CONFIG_RELES[i].pino, OUTPUT);
     estadoReles[i] = false;
   }
 
-  Serial.println("16 reles inicializados: todos desligados.");
+  Serial.println("16 saidas configuradas para DESLIGADO (estado comandado).");
+  Serial.println("ATENCAO: verifique polaridade e estado fisico dos modulos.");
 }
 
 // Liga ou desliga um rele pelo indice de 0 a 15.
@@ -94,10 +141,11 @@ inline bool definirEstadoRele(uint8_t indice, bool ligado) {
   }
 
   digitalWrite(
-    PINOS_RELES[indice],
-    ligado ? NIVEL_RELE_LIGADO : NIVEL_RELE_DESLIGADO
+    CONFIG_RELES[indice].pino,
+    nivelRele(indice, ligado)
   );
 
+  // O estado reflete o comando aplicado ao GPIO, nao o contato fisico.
   estadoReles[indice] = ligado;
 
   Serial.printf(
@@ -302,11 +350,20 @@ inline void tratarStatus() {
     json += estadoReles[i] ? "1" : "0";
   }
 
-  json += "],\"servo\":{\"open\":";
+  // Estados reportados representam comandos do firmware, nao sensores fisicos.
+  json += "],\"relayStateSource\":\"commanded\",\"servo\":{\"open\":";
   json += servoEstaAberto ? "true" : "false";
   json += ",\"state\":\"";
   json += servoEstaAberto ? "open" : "close";
-  json += "\"}}";
+  json += "\"},\"dht\":{\"valid\":";
+  json += dhtValido ? "true" : "false";
+  json += ",\"temperature\":";
+  json += dhtValido ? String(temperaturaDht, 1) : "null";
+  json += ",\"humidity\":";
+  json += dhtValido ? String(umidadeDht, 1) : "null";
+  json += ",\"heatIndex\":";
+  json += dhtValido && !isnan(sensacaoDht) ? String(sensacaoDht, 1) : "null";
+  json += "}}";
 
   responderJson(200, json);
 }
@@ -399,6 +456,10 @@ void setup() {
   // Inicializa o servo na posicao FECHADO.
   inicializarServo();
 
+  sensorDht.begin();
+  ultimaLeituraDht = millis() - INTERVALO_DHT_MS;
+  atualizarDht();
+
   // Conecta a rede e inicia o servidor HTTP.
   conectarWiFi();
   iniciarServidorWeb();
@@ -409,6 +470,7 @@ void setup() {
 void loop() {
   // Recebe e responde aos comandos do aplicativo.
   servidor.handleClient();
+  atualizarDht();
 
   // Tenta reconectar ao Wi-Fi sem travar o servidor.
   if (WiFi.status() != WL_CONNECTED &&
