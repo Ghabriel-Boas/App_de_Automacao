@@ -1,9 +1,5 @@
 # Firmware — ESP32 WROOM-32
 
-O firmware foi consolidado em um único arquivo: `CasaInteligente.ino`.
-As antigas partes `Configuracao.h`, `ControleRele.h`, `ControleServo.h` e
-`ServidorWeb.h` estão incorporadas nele. Não é necessário copiar esses headers.
-
 ## Preparação
 
 1. Abra `CasaInteligente.ino` na Arduino IDE.

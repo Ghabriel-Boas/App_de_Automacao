@@ -22,8 +22,8 @@
 
 // ---------- WI-FI ----------
 // Coloque aqui os dados da rede Wi-Fi que o celular tambem utiliza.
-const char WIFI_NOME[] = "Visitante";
-const char WIFI_SENHA[] = "Bemvindo";
+const char* WIFI_NOME = "Visitante";
+const char* WIFI_SENHA = "Bemvindo";
 
 // Porta HTTP usada pelo aplicativo.
 const uint16_t PORTA_SERVIDOR = 80;
