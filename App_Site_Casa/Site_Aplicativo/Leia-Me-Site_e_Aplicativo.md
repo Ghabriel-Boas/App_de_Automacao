@@ -1,37 +1,33 @@
-# HomeSync — aplicativo e site com código compartilhado
+# Casa Inteligente
 
-O projeto usa React Native + Expo + React Native Web. A tela e a lógica de controle ficam em um único código (`App.tsx` e `BotaoRele.tsx`), executado no Android e no navegador.
+O painel usa React Native, Expo e React Native Web. Ele controla os relés, o servo e acompanha o sensor DHT11 pela rede local.
 
-## Instalação
+## Abrir o painel
 
-Instale Node.js LTS. Abra o terminal nesta pasta e execute:
-
-```bash
-npm install
-npx expo install react-dom react-native-web @expo/metro-runtime
-```
-
-## Abrir no celular e no site
+Instale Node.js LTS e execute nesta pasta:
 
 ```bash
-npx expo start --tunnel ngrok
+npm ci
+npm run web
 ```
 
-## Conectar ao ESP32
+Para abrir no celular, execute `npm start` e escaneie o QR code no Expo Go compatível com o SDK do projeto. Mantenha o aparelho e o ESP32 na mesma rede local para acionar os dispositivos.
 
-1. Grave `FIRMWARE/CasaInteligente.ino` na placa e conecte-a à rede Wi-Fi.
-2. Veja o IP no Monitor Serial.
-3. Abra o painel no celular ou navegador e informe o endereço no campo de conexão, por exemplo `http://192.168.1.100`.
-4. O dispositivo que executa o painel e o ESP32 devem estar na mesma rede local.
+## Configurar e personalizar
 
-O endereço pode ser configurado diretamente no painel, tanto no app quanto no site. A tela consulta o estado a cada cinco segundos.
+1. Abra **☰ → Configurações**. Em **Conexão com o ESP32**, informe o endereço exibido no Monitor Serial, por exemplo `http://192.168.1.100`, e toque em **Salvar e conectar**. O cartão mostra o IP informado pela placa, a conexão Wi-Fi e os canais detectados. Use **Testar conexão** para consultar a placa novamente.
+2. Em **Aparência**, escolha **Claro** ou **Escuro** e uma paleta de cores. A escolha se aplica ao painel, aos cartões, aos campos e ao menu. As amostras mostram os modos com a paleta selecionada.
+3. Use **Organizar dispositivos → Editar** para mudar o nome e o grupo de cada canal. Use as setas para reordenar dispositivos dentro do grupo e **Ocultar do painel** ou **Mostrar no painel** para escolher os canais visíveis.
 
-## Arquivos principais
+Na seção **Dispositivos** do painel, toque em **⋯** para abrir as ações em grupo. **Ligar todos** e **Desligar todos** enviam o comando aos canais habilitados do ESP32, inclusive os ocultos. Em **Organizar → Editar**, use **Desabilitar dispositivo** e salve para bloquear comandos do painel para aquele canal. O estado atual do dispositivo é preservado.
 
-- `App.tsx`: tela, estados, conexão HTTP e comandos.
-- `BotaoRele.tsx`: cartão reutilizável dos 16 relés.
-- `app.json`: configuração Expo para Android e Web.
+O aplicativo usa uma casa por aparelho ou navegador. Ao abrir dados da versão anterior, ele aproveita a casa que estava selecionada e os canais organizados em outras casas com o mesmo endereço de ESP32. Os dados antigos ficam gravados separadamente.
 
-## Observação de segurança
+## Estrutura
 
-O firmware usa HTTP sem autenticação. Mantenha o ESP32 em uma rede Wi-Fi confiável e não exponha a porta do dispositivo diretamente à internet. `usesCleartextTraffic` permite HTTP local no Android; isso não adiciona criptografia.
+- `App.tsx` reúne a navegação, o menu lateral e a persistência.
+- `src/Painel.tsx`, `src/Organizador.tsx`, `src/Configuracoes.tsx` e `src/Aparencia.tsx` implementam a interface.
+- `src/useControlador.ts` envia comandos e lê o estado do ESP32.
+- `../FIRMWARE/CasaInteligente.ino` contém o firmware.
+
+O ESP32 recebe comandos HTTP sem autenticação. Use a placa na rede local.

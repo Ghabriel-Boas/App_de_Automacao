@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTema } from './src/interface';
 
 interface BotaoReleProps {
   id: number;
@@ -7,44 +8,53 @@ interface BotaoReleProps {
   ligado: boolean;
   carregando: boolean;
   disponivel: boolean;
+  bloqueado: boolean;
+  desabilitado: boolean;
   onPress: () => void;
   desktop: boolean;
-  destaque: string;
-  escuro: boolean;
 }
 
-export default function BotaoRele({ id, nome, ligado, carregando, disponivel, onPress, desktop, destaque, escuro }: BotaoReleProps) {
+export default function BotaoRele({ id, nome, ligado, carregando, disponivel, bloqueado, desabilitado, onPress, desktop }: BotaoReleProps) {
+  const { css, cores } = useTema();
+  const ativo = disponivel && ligado;
+  const indicador = ativo ? cores.realce : cores.suave;
+
+  const estado = !disponivel ? 'Sem leitura' : ligado ? 'Ligado' : 'Desligado';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${nome}, ${!disponivel ? 'estado desconhecido' : ligado ? 'ligado' : 'desligado'}`}
-      accessibilityState={{ selected: ligado, disabled: carregando || !disponivel }}
-      disabled={carregando || !disponivel}
+      accessibilityLabel={`${nome}, ${!disponivel ? 'estado desconhecido' : estado.toLowerCase()}${desabilitado ? ', desabilitado' : ''}`}
+      accessibilityState={{ selected: ativo, disabled: bloqueado, busy: carregando }}
+      disabled={bloqueado}
       onPress={onPress}
-      style={({ pressed }) => [styles.cartao, desktop ? styles.desktop : styles.mobile, ligado ? { backgroundColor: destaque, borderColor: destaque } : { backgroundColor: escuro ? '#1C2B3E' : '#F7F9FC', borderColor: escuro ? '#2B3A50' : '#E3E8F0' }, pressed && styles.pressionado, carregando && styles.carregando]}
+      style={({ pressed }) => [
+        estilos.cartao, desktop && estilos.desktop,
+        { backgroundColor: ativo ? cores.preenchimento : cores.campo, borderColor: ativo ? cores.contorno : cores.borda },
+        pressed && estilos.pressionado,
+        desabilitado && { opacity: 0.78 },
+      ]}
     >
-      <Text style={[styles.numero, escuro && !ligado && { color: '#A3B2C6' }, ligado && styles.numeroLigado]}>CANAL {String(id + 1).padStart(2, '0')}</Text>
-      <Text style={[styles.nome, escuro && !ligado && { color: '#EFF5FC' }, ligado && styles.nomeLigado]}>{nome}</Text>
-      <Text style={[styles.estado, escuro && !ligado && { color: '#A3B2C6' }, ligado && styles.estadoLigado]}>
-        {!disponivel ? '—  SEM LEITURA' : carregando ? 'ENVIANDO…' : ligado ? '●  LIGADO' : '○  DESLIGADO'}
+      <View style={css.linhaTopo}>
+        <Text style={css.rotulo}>Canal {String(id + 1).padStart(2, '0')}</Text>
+        <View style={[estilos.selo, { backgroundColor: ativo ? cores.botao : cores.painel, borderColor: ativo ? cores.botao : cores.borda }]} aria-hidden>
+          {carregando ? <ActivityIndicator size="small" color={ativo ? '#FFFFFF' : cores.realce} />
+            : <Text style={[estilos.icone, { color: ativo ? '#FFFFFF' : cores.suave }]}>⏻</Text>}
+        </View>
+      </View>
+      <Text style={[css.texto, estilos.nome]}>{nome}</Text>
+      <Text style={[css.rotulo, { color: indicador }]}>
+        {carregando ? 'Enviando…' : disponivel ? `${ligado ? '●' : '○'} ${estado}` : estado}
+        {desabilitado ? ' · Desabilitado' : ''}
       </Text>
-      {carregando && <ActivityIndicator size="small" color={ligado ? '#FFFFFF' : '#32634F'} />}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  cartao: { minHeight: 105, borderRadius: 14, padding: 13, justifyContent: 'space-between', borderWidth: 1, flexGrow: 0 },
-  mobile: { width: '47%' },
-  desktop: { width: '23%' },
-  ligado: { backgroundColor: '#1D5944', borderColor: '#1D5944' },
-  desligado: { backgroundColor: '#F7F9F7', borderColor: '#E2EAE4' },
-  pressionado: { opacity: 0.75, transform: [{ scale: 0.99 }] },
-  carregando: { opacity: 0.7 },
-  numero: { color: '#8A9A90', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  numeroLigado: { color: '#B7D8C8' },
-  nome: { color: '#29483A', fontSize: 14, fontWeight: '800', marginTop: 12 },
-  nomeLigado: { color: '#FFFFFF' },
-  estado: { color: '#87968D', fontSize: 9, fontWeight: '900', letterSpacing: 0.5, marginTop: 10 },
-  estadoLigado: { color: '#C4E9D7' },
+const estilos = StyleSheet.create({
+  cartao: { flexBasis: 116, flexGrow: 1, minHeight: 115, borderRadius: 15, padding: 13, gap: 8, borderWidth: 1 },
+  desktop: { flexBasis: '22%', maxWidth: '32%' },
+  pressionado: { opacity: 0.78 },
+  nome: { fontWeight: '800' },
+  selo: { width: 30, height: 30, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  icone: { fontSize: 15, fontWeight: '700' },
 });
