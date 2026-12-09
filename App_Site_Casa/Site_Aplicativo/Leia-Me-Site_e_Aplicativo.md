@@ -2,16 +2,21 @@
 
 O painel usa React Native, Expo e React Native Web. Ele controla os relés, o servo e acompanha o sensor DHT11 pela rede local.
 
-## Abrir o painel
+## Abrir no celular e no computador
 
-Instale Node.js LTS e execute nesta pasta:
+Instale o Node.js 22.13 ou superior. Extraia o ZIP e abra o terminal na pasta
+`App_Site_Casa/Site_Aplicativo`, onde está o arquivo `package.json`.
 
 ```bash
 npm ci
-npm run web
+npm start
 ```
 
-Para abrir no celular, execute `npm start` e escaneie o QR code no Expo Go compatível com o SDK do projeto. Mantenha o aparelho e o ESP32 na mesma rede local para acionar os dispositivos.
+- **Celular:** use o Expo Go compatível com o Expo SDK 58 e escaneie o QR code que aparece no terminal. No Android, abra o leitor do Expo Go. No iPhone, use o app Câmera e toque no link.
+- **Computador:** pressione **w** no mesmo terminal para abrir no navegador. Para iniciar só a versão do navegador, use `npm run web`.
+- **ESP32:** conecte o computador, o celular e a placa à mesma rede local. Em **Configurações → Conexão com o ESP32**, informe o endereço HTTP do Monitor Serial em cada aparelho. Use **Testar conexão**. Se o sistema pedir acesso à rede local, permita para o app ou navegador.
+
+A prévia hospedada usa um ESP32 simulado. Para controlar a placa real, abra o projeto local com os comandos acima. No computador, use a URL local informada pelo Expo.
 
 ## Configurar e personalizar
 
