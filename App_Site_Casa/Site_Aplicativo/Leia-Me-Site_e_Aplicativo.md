@@ -8,8 +8,7 @@ Instale o Node.js 22.13 ou superior. Extraia o ZIP e abra o terminal na pasta
 `App_Site_Casa/Site_Aplicativo`, onde está o arquivo `package.json`.
 
 ```bash
-npm ci
-npm start
+npx expo start --tunnel ngrok
 ```
 
 - **Celular:** use o Expo Go compatível com o Expo SDK 58 e escaneie o QR code que aparece no terminal. No Android, abra o leitor do Expo Go. No iPhone, use o app Câmera e toque no link.
