@@ -192,3 +192,4 @@ Projeto desenvolvido por estudantes de Engenharia da Computação.
 ---
 
 **Desenvolvido com o objetivo de tornar a automação residencial mais acessível, prática e inteligente.**
+
