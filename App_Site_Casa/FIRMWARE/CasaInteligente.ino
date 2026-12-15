@@ -10,7 +10,7 @@
   IMPORTANTE: preencha WIFI_NOME e WIFI_SENHA abaixo.
 */
 
-/* ================================================================
+/* ----------------------------------------------------------------
    CONFIGURACAO GERAL DA CASA INTELIGENTE
    Edite este arquivo para mudar Wi-Fi, pinos e posicoes do servo.
    ================================================================ */
